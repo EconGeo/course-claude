@@ -1,0 +1,6 @@
+[submodule "submodules/claude-code-my-workflow"]
+	path = submodules/claude-code-my-workflow
+	url = https://github.com/EconGeo/claude-code-my-workflow.git
+[submodule "submodules/ai-audit"]
+	path = submodules/ai-audit
+	url = https://github.com/EconGeo/ai-audit.git
