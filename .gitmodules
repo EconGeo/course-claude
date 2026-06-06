@@ -4,3 +4,6 @@
 [submodule "submodules/ai-audit"]
 	path = submodules/ai-audit
 	url = https://github.com/EconGeo/ai-audit
+[submodule "submodules/ZotPilot"]
+	path = submodules/ZotPilot
+	url = https://github.com/EconGeo/ZotPilot.git
