@@ -1,9 +1,6 @@
 [submodule "submodules/claude-code-my-workflow"]
 	path = submodules/claude-code-my-workflow
-	url = https://github.com/pedrohcgs/claude-code-my-workflow
+	url = https://github.com/EconGeo/claude-code-my-workflow.git
 [submodule "submodules/ai-audit"]
 	path = submodules/ai-audit
-	url = https://github.com/EconGeo/ai-audit
-[submodule "submodules/ZotPilot"]
-	path = submodules/ZotPilot
-	url = https://github.com/EconGeo/ZotPilot.git
+	url = https://github.com/EconGeo/ai-audit.git
