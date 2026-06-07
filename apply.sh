@@ -81,6 +81,44 @@ if [[ -d "$AI/skills" ]]; then
   cp "$AI/rules/"*.md "$PROJECT_DIR/.claude/rules/" 2>/dev/null || true
 fi
 
+# ── 4. Canvas content skills (built-in — no grading tools) ───────────────────
+echo "→ Installing Canvas content skills..."
+for skill in canvas-announce canvas-sync; do
+  if [[ -d "$SCRIPT_DIR/skills/$skill" ]]; then
+    cp -r "$SCRIPT_DIR/skills/$skill" "$PROJECT_DIR/.claude/skills/"
+  fi
+done
+
+# ── 5. MCP config (content tools only, no CANVAS_PRIVATE) ─────────────────��──
+MCP_FILE="$PROJECT_DIR/.mcp.json"
+if [[ ! -f "$MCP_FILE" ]]; then
+  cat > "$MCP_FILE" <<'EOF'
+{
+  "mcpServers": {
+    "canvasmcp": {
+      "type": "stdio",
+      "command": "/Users/andrew.mueller/y/envs/canvasmcp/bin/canvasmcp",
+      "args": [],
+      "env": {
+        "CANVAS_URL": "https://canvas.du.edu",
+        "CANVAS_API_KEY": "<YOUR-CANVAS-TOKEN>"
+      }
+    }
+  }
+}
+EOF
+  chmod 600 "$MCP_FILE"
+  echo "→ .mcp.json created (content tools only, no student data)"
+  echo "  ⚠  Add your Canvas API token to $MCP_FILE"
+else
+  echo "→ .mcp.json already exists — not overwritten"
+fi
+
+GITIGNORE="$PROJECT_DIR/.gitignore"
+if [[ ! -f "$GITIGNORE" ]] || ! grep -qx '.mcp.json' "$GITIGNORE"; then
+  echo '.mcp.json' >> "$GITIGNORE"
+fi
+
 echo ""
 echo "✓ Done. course-claude installed into $PROJECT_DIR/.claude/"
 echo ""
@@ -88,5 +126,7 @@ echo "Next steps:"
 echo "  1. Copy the CLAUDE.md template into your project:"
 echo "     cp submodules/claude-code-my-workflow/CLAUDE.md $PROJECT_DIR/CLAUDE.md"
 echo "  2. Edit CLAUDE.md: fill in [YOUR PROJECT NAME], [YOUR INSTITUTION], lecture list"
-echo "  3. Set up your Slides/ and Quarto/ directories (see README)"
+echo "  3. Add your Canvas API token to $MCP_FILE"
 echo "  4. Restart Claude Code"
+echo ""
+echo "  Grading automation (private): https://github.com/EconGeo/burns-course"
