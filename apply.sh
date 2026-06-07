@@ -21,9 +21,17 @@
 # With --with-zotpilot (optional):
 #   Skills:  seed-papers, ztp-profile, ztp-research, ztp-review, ztp-setup, ztp-tutor
 #
+# Canvas content tools (built-in, from course-claude/skills/):
+#   Skills:  canvas-announce, canvas-sync
+#   MCP:     .mcp.json with CanvasMCP server (content tools only, no CANVAS_PRIVATE)
+#
 # What this does NOT install (research pipeline — use research-claude for these):
 #   Skills:  strategize, write, coder, data-analysis, review-paper, literature search
 #   Agents:  coder, writer, strategist, theorist, editor, domain/methods referees
+#
+# What this does NOT install (grading — use burns-course for these):
+#   Skills:  canvas-grade, canvas-ingest
+#   MCP:     CANVAS_PRIVATE=1 (student data tools)
 
 set -euo pipefail
 
@@ -114,9 +122,17 @@ if [[ "$LIST_MODE" == true ]]; then
   echo "From ZotPilot (submodules/ZotPilot):"
   for s in "${ZTP_SKILLS[@]}"; do echo "    .claude/skills/$s/"; done
   echo ""
+  echo "From course-claude/skills/ (Canvas content tools):"
+  echo "  .claude/skills/canvas-announce/"
+  echo "  .claude/skills/canvas-sync/"
+  echo "  .mcp.json (CanvasMCP, content tools only)"
+  echo ""
   echo "NOT installed (research pipeline — use research-claude for these):"
   echo "  strategize, write, coder, review-paper, data-analysis, lit-review,"
   echo "  editor, methods-referee, domain-referee, coder, writer, ..."
+  echo ""
+  echo "NOT installed (grading — use burns-course for these):"
+  echo "  canvas-grade, canvas-ingest, CANVAS_PRIVATE tools"
   exit 0
 fi
 
@@ -186,15 +202,64 @@ if [[ "$WITH_ZOTPILOT" == true ]]; then
   fi
 fi
 
+# ── 5. Canvas content skills (built-in to course-claude) ─────────────────────
+CANVAS_SKILLS=(canvas-announce canvas-sync)
+CANVAS_DIR="$SCRIPT_DIR/skills"
+if [[ -d "$CANVAS_DIR" ]]; then
+  echo "→ Installing Canvas content skills..."
+  for skill in "${CANVAS_SKILLS[@]}"; do
+    if [[ -d "$CANVAS_DIR/$skill" ]]; then
+      cp -r "$CANVAS_DIR/$skill" "$PROJECT_DIR/.claude/skills/"
+    fi
+  done
+fi
+
+# ── 6. MCP config (content tools only — no CANVAS_PRIVATE) ───────────────────
+MCP_FILE="$PROJECT_DIR/.mcp.json"
+if [[ ! -f "$MCP_FILE" ]]; then
+  cat > "$MCP_FILE" <<'EOF'
+{
+  "mcpServers": {
+    "canvasmcp": {
+      "type": "stdio",
+      "command": "/Users/andrew.mueller/y/envs/canvasmcp/bin/canvasmcp",
+      "args": [],
+      "env": {
+        "CANVAS_URL": "https://canvas.du.edu",
+        "CANVAS_API_KEY": "<YOUR-CANVAS-TOKEN>"
+      }
+    }
+  }
+}
+EOF
+  chmod 600 "$MCP_FILE"
+  echo "→ .mcp.json created (content tools only, 600 permissions)"
+  echo "  Add your Canvas API token to $MCP_FILE"
+else
+  echo "→ .mcp.json already exists — not overwritten"
+fi
+
+# Ensure .mcp.json is in .gitignore
+GITIGNORE="$PROJECT_DIR/.gitignore"
+if [[ ! -f "$GITIGNORE" ]] || ! grep -qx '.mcp.json' "$GITIGNORE"; then
+  echo '.mcp.json' >> "$GITIGNORE"
+fi
+
 echo ""
 echo "✓ Done. course-claude installed into $PROJECT_DIR/.claude/"
 echo ""
 echo "Next steps:"
 echo "  1. Ensure XeLaTeX is installed: brew install --cask mactex-no-gui"
 echo "  2. Ensure Quarto CLI is installed: https://quarto.org/docs/get-started/"
-echo "  3. Restart Claude Code"
-echo "  4. Start a new lecture: /create-lecture"
+echo "  3. Add your Canvas API token to $MCP_FILE"
+echo "  4. Restart Claude Code"
+echo "  5. Start a new lecture: /create-lecture"
+echo "  6. Push an assignment to Canvas: /canvas-sync"
+echo ""
+echo "  To add grading automation on top:"
+echo "  → Apply burns-course (private): https://github.com/EconGeo/burns-course"
 if [[ "$WITH_ZOTPILOT" == true ]]; then
-  echo "  5. (ZotPilot) Run: pip install zotpilot && zotpilot setup"
+  echo ""
+  echo "  (ZotPilot) Run: pip install zotpilot && zotpilot setup"
   echo "     Then add the ZotPilot MCP server to .claude/settings.json"
 fi
