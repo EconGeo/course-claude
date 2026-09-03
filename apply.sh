@@ -7,17 +7,29 @@
 #   ./apply.sh --list  # show what would be installed
 #
 # What this installs:
-#   From submodules/claude-code-my-workflow (upstream):
-#     Skills: compile-latex, deploy, extract-tikz, new-diagram, pedagogy-review,
-#             proofread, qa-quarto, slide-excellence, translate-to-quarto, visual-audit,
-#             create-lecture, commit, checkpoint, humanize, verify-claims, and more
-#     Agents: beamer-translator, pedagogy-reviewer, proofreader, quarto-critic,
-#             quarto-fixer, slide-auditor, tikz-reviewer, and more
+#   From submodules/claude-code-my-workflow (upstream, pipeline-neutral only):
+#     Skills: checkpoint, compress-session, context-status, learn,
+#             permission-check, promote-memory, prompt, prompt-only, verify-claims
+#     Agents: claim-verifier, domain-reviewer, humanize-auditor, pedagogy-reviewer,
+#             promote-memory-council, proofreader, tikz-reviewer
 #   From submodules/ai-audit (upstream):
 #     Rules:  ai-disclosure.md
-#   From course-claude/skills/ (DU-specific, first-party only):
-#     Skills: canvas-announce, canvas-sync, slide-builder
+#   From course-claude/ (DU-specific, first-party, adapted to this pipeline):
+#     Skills: canvas-announce, canvas-sync, slide-builder, visual-audit,
+#             slide-excellence, proofread, pedagogy-review, commit, humanize
+#     Agents: slide-auditor, verifier
+#     Rules:  10 adapted rules (content-invariants, quality-gates, the tikz set,
+#             no-pause-beamer, proofreading-protocol, summary-parity,
+#             verification-protocol, voice)
 #   MCP:      .mcp.json with CanvasMCP content tools (no CANVAS_PRIVATE)
+#
+# NOT installed -- deleted 2026-09-03 as dead against this pipeline:
+#   translate-to-quarto, compile-latex, deploy, extract-tikz, new-diagram,
+#   create-lecture, qa-quarto; agents beamer-translator, quarto-critic, quarto-fixer.
+#   Also validate-bib (no .bib exists anywhere in the fleet).
+#   All operated on a Slides/*.tex source, an HTML/GitHub-Pages output, or a
+#   bibliography this fleet does not have. Zero .tex decks, zero tikzpicture
+#   blocks; .qmd renders straight to PDF.
 #
 # Grading tools (canvas-grade, canvas-ingest, CANVAS_PRIVATE):
 #   → Use burns-course (private): https://github.com/EconGeo/burns-course
@@ -31,44 +43,47 @@ LIST_MODE=false
 
 # Slide skills to install from upstream submodule
 SLIDE_SKILLS=(
-  compile-latex
-  create-lecture
-  deploy
-  extract-tikz
-  new-diagram
-  pedagogy-review
-  proofread
-  qa-quarto
-  slide-excellence
-  translate-to-quarto
-  visual-audit
   checkpoint
-  commit
   compress-session
   context-status
-  humanize
   learn
   permission-check
   promote-memory
   prompt
   prompt-only
-  validate-bib
   verify-claims
 )
 
 # Slide agents to install from upstream submodule
 SLIDE_AGENTS=(
-  beamer-translator.md
   claim-verifier.md
   domain-reviewer.md
   humanize-auditor.md
   pedagogy-reviewer.md
   promote-memory-council.md
   proofreader.md
-  quarto-critic.md
-  quarto-fixer.md
-  slide-auditor.md
   tikz-reviewer.md
+)
+
+# First-party, in this repo. These are ADAPTED to the Quarto -> Beamer -> PDF
+# pipeline and must never be copied from the upstream submodule, which targets a
+# Beamer-.tex source with a RevealJS mirror. Copying upstream over these silently
+# reintroduces CSS fix advice, SVG-for-browsers checks, tabset overflow remedies,
+# and a parity critic with nothing to compare against.
+FIRSTPARTY_SKILLS=(
+  canvas-announce
+  canvas-sync
+  slide-builder
+  visual-audit
+  slide-excellence
+  proofread
+  pedagogy-review
+  commit
+  humanize
+)
+
+FIRSTPARTY_AGENTS=(
+  slide-auditor.md
   verifier.md
 )
 
@@ -93,10 +108,10 @@ if [[ "$LIST_MODE" == true ]]; then
   echo "From submodules/ai-audit (upstream):"
   echo "  .claude/rules/ai-disclosure.md"
   echo ""
-  echo "From course-claude/skills/ (DU-specific, first-party):"
-  echo "  .claude/skills/canvas-announce/"
-  echo "  .claude/skills/canvas-sync/"
-  echo "  .claude/skills/slide-builder/"
+  echo "From course-claude/ (DU-specific + pipeline-adapted, first-party):"
+  for s in "${FIRSTPARTY_SKILLS[@]}"; do echo "    .claude/skills/$s/"; done
+  for a in "${FIRSTPARTY_AGENTS[@]}"; do echo "    .claude/agents/$a"; done
+  echo "    .claude/rules/*.md  ($(ls "$SCRIPT_DIR"/rules/*.md 2>/dev/null | wc -l | tr -d ' ') adapted rules)"
   echo "  .mcp.json (content tools only)"
   echo ""
   echo "NOT installed (grading — use burns-course):"
@@ -160,12 +175,30 @@ fi
 # ── 4. First-party: DU-specific Canvas content skills ────────────────────────
 # These live in course-claude/skills/ because they are institution-specific.
 # Grading tools (canvas-grade, canvas-ingest) are in burns-course (private).
-echo "→ Installing DU-specific Canvas content skills..."
-for skill in canvas-announce canvas-sync slide-builder; do
+echo "→ Installing first-party skills (DU-specific + pipeline-adapted)..."
+for skill in "${FIRSTPARTY_SKILLS[@]}"; do
   if [[ -d "$SCRIPT_DIR/skills/$skill" ]]; then
+    rm -rf "$PROJECT_DIR/.claude/skills/$skill"
     cp -r "$SCRIPT_DIR/skills/$skill" "$PROJECT_DIR/.claude/skills/"
   fi
 done
+
+echo "→ Installing first-party agents..."
+for agent in "${FIRSTPARTY_AGENTS[@]}"; do
+  if [[ -f "$SCRIPT_DIR/agents/$agent" ]]; then
+    cp "$SCRIPT_DIR/agents/$agent" "$PROJECT_DIR/.claude/agents/"
+  fi
+done
+
+# ── First-party rules ────────────────────────────────────────────────────────
+# The upstream submodule ships 28 rules in .claude/rules/ and this script never
+# copied any of them. That is how 13 rule files referenced by the installed
+# skills and agents came to be missing for three months. The ones this pipeline
+# actually needs are adapted and kept here instead.
+echo "→ Installing first-party rules..."
+if [[ -d "$SCRIPT_DIR/rules" ]]; then
+  cp "$SCRIPT_DIR"/rules/*.md "$PROJECT_DIR/.claude/rules/"
+fi
 
 # ── 5. MCP config (content tools only — no CANVAS_PRIVATE) ───────────────────
 MCP_FILE="$PROJECT_DIR/.mcp.json"
