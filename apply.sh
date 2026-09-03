@@ -16,7 +16,8 @@
 #     Rules:  ai-disclosure.md
 #   From course-claude/ (DU-specific, first-party, adapted to this pipeline):
 #     Skills: canvas-announce, canvas-sync, slide-builder, visual-audit,
-#             slide-excellence, proofread, pedagogy-review, commit, humanize
+#             slide-excellence, proofread, pedagogy-review, commit, humanize,
+#             polish-deck
 #     Agents: slide-auditor, verifier
 #     Rules:  10 adapted rules (content-invariants, quality-gates, the tikz set,
 #             no-pause-beamer, proofreading-protocol, summary-parity,
@@ -80,6 +81,7 @@ FIRSTPARTY_SKILLS=(
   pedagogy-review
   commit
   humanize
+  polish-deck
 )
 
 FIRSTPARTY_AGENTS=(
